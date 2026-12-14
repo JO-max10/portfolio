@@ -77,7 +77,16 @@ export default function Hero({ monthsAtEsta, reducedMotion, finePointer }) {
   const ctaContactRef = useMagneticButton(magEnabled);
 
   useEffect(() => {
-    heroCopyRef.current?.classList.add('in');
+    let raf2 = 0;
+    const raf1 = requestAnimationFrame(() => {
+      raf2 = requestAnimationFrame(() => {
+        heroCopyRef.current?.classList.add('in');
+      });
+    });
+    return () => {
+      cancelAnimationFrame(raf1);
+      cancelAnimationFrame(raf2);
+    };
   }, [heroCopyRef]);
 
   useEffect(() => {

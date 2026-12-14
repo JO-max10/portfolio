@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { MOODS } from './data/portfolioData';
-import { useFinePointer, useMouseRef, useReducedMotion } from './hooks/usePortfolioHooks';
+import { useFinePointer, useMouseRef, useReducedMotion, useRevealRef } from './hooks/usePortfolioHooks';
 import AnimatedBackground from './components/AnimatedBackground';
 import CyberCharacter from './components/CyberCharacter';
 import ScrollRails from './components/ScrollRails';
@@ -32,6 +32,7 @@ export default function App() {
   const modalTriggerRef = useRef(null);
   const speechTimerRef = useRef(0);
   const toastTimerRef = useRef(0);
+  const footerRef = useRevealRef(0.1);
 
   const now = useMemo(() => new Date(), []);
   const monthsAtEsta = useMemo(
@@ -113,115 +114,115 @@ export default function App() {
 
     state.rafId = requestAnimationFrame(tick);
     return () => cancelAnimationFrame(state.rafId);
-}, [reducedMotion, mouseRef]);
+  }, [reducedMotion, mouseRef]);
 
-useEffect(() => {
-  if (!('IntersectionObserver' in window)) return;
-  const sections = Array.from(document.querySelectorAll('[data-sec]'));
-  const spy = new IntersectionObserver(
-    (entries) => {
-      entries.forEach((entry) => {
-        if (entry.isIntersecting) {
-          const id = entry.target.id;
-          setActiveSection(id);
-          if (MOODS[id]) {
-            speak(MOODS[id].t);
+  useEffect(() => {
+    if (!('IntersectionObserver' in window)) return;
+    const sections = Array.from(document.querySelectorAll('[data-sec]'));
+    const spy = new IntersectionObserver(
+      (entries) => {
+        entries.forEach((entry) => {
+          if (entry.isIntersecting) {
+            const id = entry.target.id;
+            setActiveSection(id);
+            if (MOODS[id]) {
+              speak(MOODS[id].t);
+            }
           }
-        }
-      });
-    },
-    { rootMargin: '-45% 0px -50% 0px' }
-  );
-  sections.forEach((sec) => spy.observe(sec));
-  return () => spy.disconnect();
-}, [speak]);
+        });
+      },
+      { rootMargin: '-45% 0px -50% 0px' }
+    );
+    sections.forEach((sec) => spy.observe(sec));
+    return () => spy.disconnect();
+  }, [speak]);
 
-useEffect(() => {
-  function onGlobalClick(e) {
-    if (e.target.closest('a,button,input,textarea,form,.panel,.tab,.modal')) return;
-    bgRef.current?.emitSparks(e.clientX, e.clientY, 18);
-    triggerBoost();
+  useEffect(() => {
+    function onGlobalClick(e) {
+      if (e.target.closest('a,button,input,textarea,form,.panel,.tab,.modal')) return;
+      bgRef.current?.emitSparks(e.clientX, e.clientY, 18);
+      triggerBoost();
+    }
+    window.addEventListener('click', onGlobalClick);
+    return () => window.removeEventListener('click', onGlobalClick);
+  }, [triggerBoost]);
+
+  const currentMoodData = MOODS[activeSection] || MOODS.hero;
+
+  function handleOpenProject(project, triggerEl) {
+    modalTriggerRef.current = triggerEl;
+    setSelectedProject(project);
   }
-  window.addEventListener('click', onGlobalClick);
-  return () => window.removeEventListener('click', onGlobalClick);
-}, [triggerBoost]);
 
-const currentMoodData = MOODS[activeSection] || MOODS.hero;
+  function handleCloseModal() {
+    setSelectedProject(null);
+    modalTriggerRef.current?.focus();
+  }
 
-function handleOpenProject(project, triggerEl) {
-  modalTriggerRef.current = triggerEl;
-  setSelectedProject(project);
-}
-
-function handleCloseModal() {
-  setSelectedProject(null);
-  modalTriggerRef.current?.focus();
-}
-
-return (
-  <>
-    <AnimatedBackground
-      ref={bgRef}
-      mouseRef={mouseRef}
-      reducedMotion={reducedMotion}
-      finePointer={finePointer}
-    />
-
-    <CyberCharacter
-      visible
-      mood={currentMoodData.m}
-      look={currentMoodData.look}
-      stage={currentMoodData.stage}
-      speech={speech}
-      showSpeech={showSpeech}
-      boostKey={boostKey}
-      mouseRef={mouseRef}
-      reducedMotion={reducedMotion}
-    />
-
-    <ScrollRails activeSection={activeSection} />
-
-    <Header activeSection={activeSection} />
-
-    <main>
-      <div className="center-spine" aria-hidden="true">
-        <div className="center-spine-glow" />
-      </div>
-      <Hero
-        monthsAtEsta={monthsAtEsta}
+  return (
+    <>
+      <AnimatedBackground
+        ref={bgRef}
+        mouseRef={mouseRef}
         reducedMotion={reducedMotion}
         finePointer={finePointer}
       />
-      <SectionDivider label="01 // ABOUT" />
-      <About />
-      <SectionDivider label="02 // SKILLS" />
-      <Skills />
-      <SectionDivider label="03 // EXPERIENCE" />
-      <Experience monthsAtEsta={monthsAtEsta} />
-      <SectionDivider label="04 // PROJECTS" />
-      <Projects onSelectProject={handleOpenProject} />
-      <SectionDivider label="05 // EDUCATION" />
-      <Education />
-      <SectionDivider label="06 // CONTACT" />
-      <Contact
-        onToast={showToast}
+
+      <CyberCharacter
+        visible
+        mood={currentMoodData.m}
+        look={currentMoodData.look}
+        stage={currentMoodData.stage}
+        speech={speech}
+        showSpeech={showSpeech}
+        boostKey={boostKey}
+        mouseRef={mouseRef}
         reducedMotion={reducedMotion}
-        finePointer={finePointer}
       />
-    </main>
 
-    <footer>
-      <div className="wrap foot">
-        <span>© {now.getFullYear()} Joshith K · Jo-Max</span>
-        <a href="#top">Back to top ↑</a>
+      <ScrollRails activeSection={activeSection} />
+
+      <Header activeSection={activeSection} />
+
+      <main>
+        <div className="center-spine" aria-hidden="true">
+          <div className="center-spine-glow" />
+        </div>
+        <Hero
+          monthsAtEsta={monthsAtEsta}
+          reducedMotion={reducedMotion}
+          finePointer={finePointer}
+        />
+        <SectionDivider label="01 // ABOUT" />
+        <About />
+        <SectionDivider label="02 // SKILLS" />
+        <Skills />
+        <SectionDivider label="03 // EXPERIENCE" />
+        <Experience monthsAtEsta={monthsAtEsta} />
+        <SectionDivider label="04 // PROJECTS" />
+        <Projects onSelectProject={handleOpenProject} />
+        <SectionDivider label="05 // EDUCATION" />
+        <Education />
+        <SectionDivider label="06 // CONTACT" />
+        <Contact
+          onToast={showToast}
+          reducedMotion={reducedMotion}
+          finePointer={finePointer}
+        />
+      </main>
+
+      <footer>
+          <div className="wrap foot reveal" ref={footerRef}>
+            <span>© {now.getFullYear()} Joshith K · Jo-Max</span>
+            <a href="#top">Back to top ↑</a>
+          </div>
+      </footer>
+
+      <ProjectModal project={selectedProject} onClose={handleCloseModal} />
+
+      <div className={`toast${toastVisible ? ' show' : ''}`} role="status">
+        {toastMsg}
       </div>
-    </footer>
-
-    <ProjectModal project={selectedProject} onClose={handleCloseModal} />
-
-    <div className={`toast${toastVisible ? ' show' : ''}`} role="status">
-      {toastMsg}
-    </div>
-  </>
-);
+    </>
+  );
 }

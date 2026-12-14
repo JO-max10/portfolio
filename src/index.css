@@ -269,6 +269,7 @@ main,footer{position:relative;z-index:2;overflow-x:clip}
 .c-ear-fin{fill:var(--char-trim);stroke:var(--accent-2);stroke-width:2.4}
 .c-halo{fill:none;stroke:url(#scarfGrad);stroke-width:3;stroke-dasharray:38 14 10 14;opacity:.75;transform-box:fill-box;transform-origin:center;animation:spinCCW 12s linear infinite}
 .c-eyeg{transform-box:fill-box;transform-origin:center;animation:blinkEye 4.8s infinite}
+.c-eye-round{transform-box:fill-box;transform-origin:center}
 .c-eye-glow{fill:var(--accent-2);filter:drop-shadow(0 0 6px var(--accent-2))}
 .c-pupil{fill:#031020}
 .c-eye-spark{fill:#fff}
@@ -322,7 +323,7 @@ main,footer{position:relative;z-index:2;overflow-x:clip}
 /* Casting Runes for Skills */
 .cast-runes{display:none}
 .mood-cast .cast-runes{display:block}
-.rune{font:700 14px var(--f-mono);fill:var(--accent-2);animation:runeFloat 2.6s ease-in-out infinite}
+.rune{font:700 14px var(--f-mono);fill:var(--accent-2);transform-box:fill-box;transform-origin:center;animation:runeFloat 2.6s ease-in-out infinite}
 .rune:nth-child(2){fill:var(--accent-3);animation-delay:-.8s}
 .rune:nth-child(3){fill:var(--accent);animation-delay:-1.6s}
 
@@ -413,23 +414,46 @@ h3{margin:0;font:700 1.3rem/1.2 var(--f-display);letter-spacing:-.01em}
 /* Staggered text fade-in & slide-up inside revealed sections */
 .js .hero-copy .eyebrow,.js .hero-copy h1,.js .hero-copy .role,.js .hero-copy .lead,.js .hero-copy .cta,
 .js .sec-head .kicker,.js .sec-head h2,.js .contact h2,.js .contact > .reveal > p,
+.js .reveal .job-top > div,.js .reveal .job-top .when,
+.js .reveal .trio .panel > *,.js .trio .panel.reveal > *,.js .trio .panel.reveal li,
+.js .grid .card .tag,.js .grid .card h3,.js .grid .card p,.js .grid .card .more,
+.js .foot.reveal > *,
 .js .reveal .ticks li,.js .reveal .facts div,.js .reveal .reach li,.js .reveal.about-main p,.js .reveal.about-main .code,.js .reveal form.panel label,.js .reveal .stat{
-  opacity:0;transform:translateY(24px);transition:opacity .65s cubic-bezier(.16,1,.3,1),transform .75s cubic-bezier(.16,1,.3,1);
+  opacity:0;filter:blur(4px);transform:translateY(32px);transition:opacity .7s cubic-bezier(.16,1,.3,1),transform .8s cubic-bezier(.16,1,.3,1),filter .65s ease;
 }
 .js .hero-copy.in .eyebrow,.js .hero-copy.in h1,.js .hero-copy.in .role,.js .hero-copy.in .lead,.js .hero-copy.in .cta,
 .js .sec-head.in .kicker,.js .sec-head.in h2,.js .reveal.in h2,.js .contact .reveal.in > p,
+.js .reveal.in .job-top > div,.js .reveal.in .job-top .when,
+.js .trio .panel.reveal.in > *,.js .trio .panel.reveal.in li,
+.js .grid.in .card .tag,.js .grid.in .card h3,.js .grid.in .card p,.js .grid.in .card .more,
+.js .foot.reveal.in > *,
 .js .reveal.in .ticks li,.js .reveal.in .facts div,.js .reveal.in .reach li,.js .reveal.in.about-main p,.js .reveal.in.about-main .code,.js .reveal.in form.panel label,.js .reveal.in .stat{
-  opacity:1;transform:none;
+  opacity:1;filter:blur(0);transform:none;
 }
-.js .hero-copy.in .eyebrow{transition-delay:.04s}
-.js .hero-copy.in h1{transition-delay:.12s}
-.js .hero-copy.in .role{transition-delay:.2s}
-.js .hero-copy.in .lead{transition-delay:.28s}
-.js .hero-copy.in .cta{transition-delay:.36s}
-.js .sec-head.in .kicker{transition-delay:.04s}
-.js .sec-head.in h2{transition-delay:.14s}
-.js .reveal.in h2{transition-delay:.1s}
-.js .contact .reveal.in > p{transition-delay:.18s}
+.js .hero-copy.in .eyebrow{transition-delay:.05s}
+.js .hero-copy.in h1{transition-delay:.14s}
+.js .hero-copy.in .role{transition-delay:.23s}
+.js .hero-copy.in .lead{transition-delay:.32s}
+.js .hero-copy.in .cta{transition-delay:.42s}
+.js .sec-head.in .kicker{transition-delay:.05s}
+.js .sec-head.in h2{transition-delay:.16s}
+.js .reveal.in h2{transition-delay:.12s}
+.js .contact .reveal.in > p{transition-delay:.22s}
+.js .reveal.in .job-top > div{transition-delay:.08s}
+.js .reveal.in .job-top .when{transition-delay:.18s}
+.js .trio .panel.reveal.in > *:nth-child(1){transition-delay:.08s}
+.js .trio .panel.reveal.in > *:nth-child(2){transition-delay:.16s}
+.js .trio .panel.reveal.in > *:nth-child(3){transition-delay:.24s}
+.js .trio .panel.reveal.in > *:nth-child(4){transition-delay:.32s}
+.js .trio .panel.reveal.in li:nth-child(1){transition-delay:.14s}
+.js .trio .panel.reveal.in li:nth-child(2){transition-delay:.22s}
+.js .trio .panel.reveal.in li:nth-child(3){transition-delay:.3s}
+.js .grid.in .card .tag{transition-delay:.08s}
+.js .grid.in .card h3{transition-delay:.15s}
+.js .grid.in .card p{transition-delay:.22s}
+.js .grid.in .card .more{transition-delay:.28s}
+.js .foot.reveal.in > *:nth-child(1){transition-delay:.06s}
+.js .foot.reveal.in > *:nth-child(2){transition-delay:.16s}
 .js .reveal.in .ticks li:nth-child(1),.js .reveal.in .facts div:nth-child(1),.js .reveal.in .reach li:nth-child(1),.js .reveal.in.about-main p:nth-child(1),.js .reveal.in .stat:nth-child(1){transition-delay:.08s}
 .js .reveal.in .ticks li:nth-child(2),.js .reveal.in .facts div:nth-child(2),.js .reveal.in .reach li:nth-child(2),.js .reveal.in.about-main p:nth-child(2),.js .reveal.in .stat:nth-child(2){transition-delay:.16s}
 .js .reveal.in .ticks li:nth-child(3),.js .reveal.in .facts div:nth-child(3),.js .reveal.in .reach li:nth-child(3),.js .reveal.in.about-main p:nth-child(3),.js .reveal.in .stat:nth-child(3){transition-delay:.24s}
