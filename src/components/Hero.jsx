@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from 'react';
 import { TYPED_PHRASES } from '../data/portfolioData';
-import { useMagneticButton, useRevealRef } from '../hooks/usePortfolioHooks';
+import { gsap } from '../lib/gsapSetup';
+import { useMagneticButton } from '../hooks/usePortfolioHooks';
 
 function scrambleText(el, text, dur, reduced) {
   if (!el) return;
@@ -32,30 +33,27 @@ function StatCounter({ to, label, reduced }) {
 
   useEffect(() => {
     const el = elRef.current;
-    if (!el || reduced || to === 0 || !('IntersectionObserver' in window)) {
+    if (!el || reduced || to === 0) {
       setVal(to);
       return;
     }
 
-    const observer = new IntersectionObserver(
-      (entries) => {
-        if (!entries[0].isIntersecting) return;
-        observer.disconnect();
-        const t0 = performance.now();
-        const dur = 1200;
-        function frame(t) {
-          const p = Math.min(1, (t - t0) / dur);
-          const eased = 1 - Math.pow(1 - p, 3);
-          setVal(Math.round(to * eased));
-          if (p < 1) requestAnimationFrame(frame);
-        }
-        requestAnimationFrame(frame);
-      },
-      { threshold: 0.6 }
-    );
+    const obj = { count: 0 };
+    const ctx = gsap.context(() => {
+      gsap.to(obj, {
+        count: to,
+        duration: 1.25,
+        ease: 'power3.out',
+        scrollTrigger: {
+          trigger: el,
+          start: 'top 90%',
+          once: true,
+        },
+        onUpdate: () => setVal(Math.round(obj.count)),
+      });
+    }, elRef);
 
-    observer.observe(el);
-    return () => observer.disconnect();
+    return () => ctx.revert();
   }, [to, reduced]);
 
   return (
@@ -67,32 +65,69 @@ function StatCounter({ to, label, reduced }) {
 }
 
 export default function Hero({ monthsAtEsta, reducedMotion, finePointer }) {
+  const heroRef = useRef(null);
+  const statsRef = useRef(null);
   const nameRef = useRef(null);
   const aliasRef = useRef(null);
   const [typed, setTyped] = useState(TYPED_PHRASES[0]);
-  const heroCopyRef = useRevealRef(0.05);
-  const statsRevealRef = useRevealRef();
   const magEnabled = finePointer && !reducedMotion;
   const ctaProjRef = useMagneticButton(magEnabled);
   const ctaContactRef = useMagneticButton(magEnabled);
 
   useEffect(() => {
-    let raf2 = 0;
-    const raf1 = requestAnimationFrame(() => {
-      raf2 = requestAnimationFrame(() => {
-        heroCopyRef.current?.classList.add('in');
-      });
-    });
-    return () => {
-      cancelAnimationFrame(raf1);
-      cancelAnimationFrame(raf2);
-    };
-  }, [heroCopyRef]);
-
-  useEffect(() => {
     scrambleText(nameRef.current, 'Joshith K', 900, reducedMotion);
     const t = setTimeout(() => scrambleText(aliasRef.current, 'Jo-Max', 900, reducedMotion), 250);
     return () => clearTimeout(t);
+  }, [reducedMotion]);
+
+  useEffect(() => {
+    if (reducedMotion) return;
+
+    const ctx = gsap.context(() => {
+      const heroItems = heroRef.current.querySelectorAll(
+        '.eyebrow, h1, .role, .lead, .cta, .hero-space'
+      );
+      gsap.from(heroItems, {
+        y: 34,
+        opacity: 0,
+        filter: 'blur(6px)',
+        duration: 0.85,
+        stagger: 0.1,
+        ease: 'power3.out',
+        clearProps: 'filter,transform',
+      });
+
+      gsap.to(heroRef.current.querySelector('.hero-grid'), {
+        y: -36,
+        scale: 0.96,
+        ease: 'none',
+        scrollTrigger: {
+          trigger: heroRef.current,
+          start: 'top top',
+          end: 'bottom top',
+          scrub: 0.8,
+        },
+      });
+
+      const stats = statsRef.current?.querySelectorAll('.stat');
+      if (stats?.length) {
+        gsap.from(stats, {
+          y: 26,
+          opacity: 0,
+          duration: 0.72,
+          stagger: 0.09,
+          ease: 'power3.out',
+          clearProps: 'transform',
+          scrollTrigger: {
+            trigger: statsRef.current,
+            start: 'top 88%',
+            once: true,
+          },
+        });
+      }
+    }, heroRef);
+
+    return () => ctx.revert();
   }, [reducedMotion]);
 
   useEffect(() => {
@@ -134,10 +169,10 @@ export default function Hero({ monthsAtEsta, reducedMotion, finePointer }) {
   }, [reducedMotion]);
 
   return (
-    <>
+    <div ref={heroRef}>
       <section className="hero" id="hero" data-sec>
         <div className="wrap hero-grid">
-          <div className="hero-copy reveal" ref={heroCopyRef}>
+          <div className="hero-copy">
             <p className="eyebrow">Hello, I&apos;m</p>
             <h1 aria-label="Joshith K, also known as Jo-Max">
               <span
@@ -190,13 +225,13 @@ export default function Hero({ monthsAtEsta, reducedMotion, finePointer }) {
       </section>
 
       <div className="wrap">
-        <div className="stats reveal" ref={statsRevealRef}>
+        <div className="stats" ref={statsRef}>
           <StatCounter to={5} label="Projects built" reduced={reducedMotion} />
           <StatCounter to={monthsAtEsta} label="Months at Esta" reduced={reducedMotion} />
           <StatCounter to={3} label="Languages spoken" reduced={reducedMotion} />
           <StatCounter to={1} label="Certification" reduced={reducedMotion} />
         </div>
       </div>
-    </>
+    </div>
   );
 }

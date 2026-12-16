@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { MOODS } from './data/portfolioData';
-import { useFinePointer, useMouseRef, useReducedMotion, useRevealRef } from './hooks/usePortfolioHooks';
+import { gsap } from './lib/gsapSetup';
+import { useFinePointer, useMouseRef, useReducedMotion } from './hooks/usePortfolioHooks';
 import AnimatedBackground from './components/AnimatedBackground';
 import CyberCharacter from './components/CyberCharacter';
 import ScrollRails from './components/ScrollRails';
@@ -32,7 +33,8 @@ export default function App() {
   const modalTriggerRef = useRef(null);
   const speechTimerRef = useRef(0);
   const toastTimerRef = useRef(0);
-  const footerRef = useRevealRef(0.1);
+  const footerRef = useRef(null);
+  const toastRef = useRef(null);
 
   const now = useMemo(() => new Date(), []);
   const monthsAtEsta = useMemo(
@@ -147,6 +149,35 @@ export default function App() {
     return () => window.removeEventListener('click', onGlobalClick);
   }, [triggerBoost]);
 
+  useEffect(() => {
+    if (reducedMotion || !footerRef.current) return;
+    const ctx = gsap.context(() => {
+      gsap.from(footerRef.current.children, {
+        y: 22,
+        opacity: 0,
+        duration: 0.65,
+        stagger: 0.12,
+        ease: 'power3.out',
+        clearProps: 'transform',
+        scrollTrigger: {
+          trigger: footerRef.current,
+          start: 'top 95%',
+          once: true,
+        },
+      });
+    }, footerRef);
+    return () => ctx.revert();
+  }, [reducedMotion]);
+
+  useEffect(() => {
+    if (!toastVisible || reducedMotion || !toastRef.current) return;
+    gsap.fromTo(
+      toastRef.current,
+      { xPercent: -50, y: 18, scale: 0.92, opacity: 0 },
+      { xPercent: -50, y: 0, scale: 1, opacity: 1, duration: 0.3, ease: 'back.out(1.7)', overwrite: 'auto' }
+    );
+  }, [toastVisible, toastMsg, reducedMotion]);
+
   const currentMoodData = MOODS[activeSection] || MOODS.hero;
 
   function handleOpenProject(project, triggerEl) {
@@ -212,15 +243,15 @@ export default function App() {
       </main>
 
       <footer>
-          <div className="wrap foot reveal" ref={footerRef}>
-            <span>© {now.getFullYear()} Joshith K · Jo-Max</span>
-            <a href="#top">Back to top ↑</a>
-          </div>
+        <div className="wrap foot" ref={footerRef}>
+          <span>© {now.getFullYear()} Joshith K · Jo-Max</span>
+          <a href="#top">Back to top ↑</a>
+        </div>
       </footer>
 
       <ProjectModal project={selectedProject} onClose={handleCloseModal} />
 
-      <div className={`toast${toastVisible ? ' show' : ''}`} role="status">
+      <div className={`toast${toastVisible ? ' show' : ''}`} ref={toastRef} role="status">
         {toastMsg}
       </div>
     </>

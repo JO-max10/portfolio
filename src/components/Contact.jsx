@@ -1,13 +1,15 @@
-import { useMemo, useRef, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import { CONFIG } from '../data/portfolioData';
-import { useMagneticButton, useRevealRef } from '../hooks/usePortfolioHooks';
+import { gsap } from '../lib/gsapSetup';
+import { useMagneticButton } from '../hooks/usePortfolioHooks';
 
 export default function Contact({ onToast, reducedMotion, finePointer }) {
   const [name, setName] = useState('');
   const [message, setMessage] = useState('');
+  const secRef = useRef(null);
   const previewRef = useRef(null);
-  const leftRef = useRevealRef();
-  const formRef = useRevealRef();
+  const leftRef = useRef(null);
+  const formRef = useRef(null);
   const submitBtnRef = useMagneticButton(finePointer && !reducedMotion);
 
   const contactRows = useMemo(() => {
@@ -24,6 +26,69 @@ export default function Contact({ onToast, reducedMotion, finePointer }) {
     });
     return rows;
   }, []);
+
+  useEffect(() => {
+    if (reducedMotion) {
+      leftRef.current?.classList.add('in');
+      return;
+    }
+
+    const ctx = gsap.context(() => {
+      if (leftRef.current) {
+        const leftItems = leftRef.current.querySelectorAll('.kicker, h2, p, .reach li');
+        gsap.from(leftItems, {
+          y: 28,
+          x: -22,
+          opacity: 0,
+          filter: 'blur(4px)',
+          duration: 0.7,
+          stagger: 0.08,
+          ease: 'power3.out',
+          clearProps: 'filter,transform',
+          scrollTrigger: {
+            trigger: leftRef.current,
+            start: 'top 85%',
+            once: true,
+            onEnter: () => leftRef.current?.classList.add('in'),
+          },
+        });
+      }
+
+      if (formRef.current) {
+        gsap.from(formRef.current, {
+          x: 42,
+          y: 26,
+          opacity: 0,
+          duration: 0.8,
+          ease: 'power3.out',
+          clearProps: 'transform',
+          scrollTrigger: {
+            trigger: formRef.current,
+            start: 'top 85%',
+            once: true,
+          },
+        });
+
+        const fields = formRef.current.querySelectorAll('label, .preview, button');
+        gsap.from(fields, {
+          y: 20,
+          opacity: 0,
+          duration: 0.55,
+          stagger: 0.08,
+          delay: 0.14,
+          ease: 'power2.out',
+          clearProps: 'transform',
+          scrollTrigger: {
+            trigger: formRef.current,
+            start: 'top 85%',
+            once: true,
+          },
+        });
+      }
+    }, secRef);
+
+    return () => ctx.revert();
+  }, [reducedMotion]);
 
   const builtMessage = `Hi Joshith, I'm ${name.trim() || 'a visitor'}. ${
     message.trim() || "I'd like to talk about a project."
@@ -54,9 +119,9 @@ export default function Contact({ onToast, reducedMotion, finePointer }) {
   }
 
   return (
-    <section className="sec" id="contact" data-sec>
+    <section className="sec" id="contact" data-sec ref={secRef}>
       <div className="wrap contact">
-        <div className="reveal reveal-left" ref={leftRef}>
+        <div ref={leftRef}>
           <p className="kicker">// contact</p>
           <h2>Let&apos;s build something.</h2>
           <p>
@@ -89,7 +154,7 @@ export default function Contact({ onToast, reducedMotion, finePointer }) {
             ))}
           </ul>
         </div>
-        <form className="panel reveal reveal-right" ref={formRef} style={{ '--d': '.12s' }} autoComplete="off" onSubmit={handleSubmit}>
+        <form className="panel" ref={formRef} autoComplete="off" onSubmit={handleSubmit}>
           <label htmlFor="fName">
             Your name
             <input

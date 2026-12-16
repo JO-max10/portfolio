@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState } from 'react';
+import { gsap } from '../lib/gsapSetup';
 
 export function useReducedMotion() {
   const [reduced, setReduced] = useState(() =>
@@ -62,6 +63,38 @@ export function useMouseRef() {
   return mouseRef;
 }
 
+export function useGsapHead(headRef) {
+  useEffect(() => {
+    const el = headRef.current;
+    if (!el) return;
+    if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) {
+      el.classList.add('in');
+      return;
+    }
+
+    const ctx = gsap.context(() => {
+      const targets = el.querySelectorAll('.kicker, h2');
+      gsap.from(targets, {
+        y: 34,
+        opacity: 0,
+        filter: 'blur(5px)',
+        duration: 0.78,
+        stagger: 0.12,
+        ease: 'power3.out',
+        clearProps: 'filter,transform',
+        scrollTrigger: {
+          trigger: el,
+          start: 'top 86%',
+          once: true,
+          onEnter: () => el.classList.add('in'),
+        },
+      });
+    }, el);
+
+    return () => ctx.revert();
+  }, [headRef]);
+}
+
 export function useRevealRef(threshold = 0.12) {
   const ref = useRef(null);
 
@@ -103,14 +136,17 @@ export function useMagneticButton(enabled) {
     const el = ref.current;
     if (!el || !enabled) return;
 
+    const xTo = gsap.quickTo(el, 'x', { duration: 0.35, ease: 'power3.out' });
+    const yTo = gsap.quickTo(el, 'y', { duration: 0.35, ease: 'power3.out' });
+
     const onMove = (e) => {
       const r = el.getBoundingClientRect();
-      el.style.setProperty('--tx', ((e.clientX - r.left - r.width / 2) * 0.12).toFixed(1) + 'px');
-      el.style.setProperty('--ty', ((e.clientY - r.top - r.height / 2) * 0.2).toFixed(1) + 'px');
+      xTo((e.clientX - r.left - r.width / 2) * 0.18);
+      yTo((e.clientY - r.top - r.height / 2) * 0.24);
     };
     const onLeave = () => {
-      el.style.setProperty('--tx', '0px');
-      el.style.setProperty('--ty', '0px');
+      xTo(0);
+      yTo(0);
     };
 
     el.addEventListener('pointermove', onMove);
@@ -118,6 +154,7 @@ export function useMagneticButton(enabled) {
     return () => {
       el.removeEventListener('pointermove', onMove);
       el.removeEventListener('pointerleave', onLeave);
+      gsap.set(el, { clearProps: 'x,y' });
     };
   }, [enabled]);
 
