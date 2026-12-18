@@ -1,90 +1,30 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { CONFIG } from '../data/portfolioData';
 import { gsap } from '../lib/gsapSetup';
-import { useMagneticButton } from '../hooks/usePortfolioHooks';
 
-export default function Contact({ onToast, reducedMotion, finePointer }) {
+export default function Contact({ onToast, reducedMotion }) {
   const [name, setName] = useState('');
   const [message, setMessage] = useState('');
   const secRef = useRef(null);
   const previewRef = useRef(null);
-  const leftRef = useRef(null);
-  const formRef = useRef(null);
-  const submitBtnRef = useMagneticButton(finePointer && !reducedMotion);
-
-  const contactRows = useMemo(() => {
-    const rows = [{ label: 'Location', value: 'Kannur, Kerala, India', type: 'text' }];
-    if (CONFIG.email) rows.push({ label: 'Email', value: CONFIG.email, type: 'copy' });
-    if (CONFIG.phone) rows.push({ label: 'Phone', value: CONFIG.phone, type: 'copy' });
-    if (CONFIG.github) rows.push({ label: 'GitHub', value: CONFIG.github, type: 'link' });
-    if (CONFIG.linkedin) rows.push({ label: 'LinkedIn', value: CONFIG.linkedin, type: 'link' });
-    rows.push({
-      label: 'Live demo',
-      value: 'https://payflowsa.netlify.app/',
-      display: 'payflowsa.netlify.app',
-      type: 'link',
-    });
-    return rows;
-  }, []);
 
   useEffect(() => {
-    if (reducedMotion) {
-      leftRef.current?.classList.add('in');
-      return;
-    }
+    if (reducedMotion || !secRef.current) return;
 
     const ctx = gsap.context(() => {
-      if (leftRef.current) {
-        const leftItems = leftRef.current.querySelectorAll('.kicker, h2, p, .reach li');
-        gsap.from(leftItems, {
-          y: 28,
-          x: -22,
-          opacity: 0,
-          filter: 'blur(4px)',
-          duration: 0.7,
-          stagger: 0.08,
-          ease: 'power3.out',
-          clearProps: 'filter,transform',
-          scrollTrigger: {
-            trigger: leftRef.current,
-            start: 'top 85%',
-            once: true,
-            onEnter: () => leftRef.current?.classList.add('in'),
-          },
-        });
-      }
-
-      if (formRef.current) {
-        gsap.from(formRef.current, {
-          x: 42,
-          y: 26,
-          opacity: 0,
-          duration: 0.8,
-          ease: 'power3.out',
-          clearProps: 'transform',
-          scrollTrigger: {
-            trigger: formRef.current,
-            start: 'top 85%',
-            once: true,
-          },
-        });
-
-        const fields = formRef.current.querySelectorAll('label, .preview, button');
-        gsap.from(fields, {
-          y: 20,
-          opacity: 0,
-          duration: 0.55,
-          stagger: 0.08,
-          delay: 0.14,
-          ease: 'power2.out',
-          clearProps: 'transform',
-          scrollTrigger: {
-            trigger: formRef.current,
-            start: 'top 85%',
-            once: true,
-          },
-        });
-      }
+      gsap.from('.contact .eyebrow, .contact h2, .contact .crow > *', {
+        y: 36,
+        opacity: 0,
+        duration: 0.85,
+        stagger: 0.12,
+        ease: 'power3.out',
+        clearProps: 'transform',
+        scrollTrigger: {
+          trigger: secRef.current,
+          start: 'top 80%',
+          once: true,
+        },
+      });
     }, secRef);
 
     return () => ctx.revert();
@@ -93,6 +33,13 @@ export default function Contact({ onToast, reducedMotion, finePointer }) {
   const builtMessage = `Hi Joshith, I'm ${name.trim() || 'a visitor'}. ${
     message.trim() || "I'd like to talk about a project."
   }`;
+
+  const contactItems = useMemo(() => {
+    const list = [{ label: 'Location', val: 'Kannur, Kerala, India', type: 'text' }];
+    if (CONFIG.email) list.push({ label: 'Email', val: CONFIG.email, type: 'copy' });
+    if (CONFIG.phone) list.push({ label: 'Phone', val: CONFIG.phone, type: 'copy' });
+    return list;
+  }, []);
 
   function copyText(text, okMsg, selectEl) {
     function fallback() {
@@ -115,74 +62,110 @@ export default function Contact({ onToast, reducedMotion, finePointer }) {
 
   function handleSubmit(e) {
     e.preventDefault();
-    copyText(builtMessage, 'Message copied', previewRef.current);
+    copyText(builtMessage, 'Message copied to clipboard', previewRef.current);
   }
 
   return (
-    <section className="sec" id="contact" data-sec ref={secRef}>
-      <div className="wrap contact">
-        <div ref={leftRef}>
-          <p className="kicker">// contact</p>
-          <h2>Let&apos;s build something.</h2>
-          <p>
-            Write a short note on the right and copy it, then send it however you like. It starts
-            with who you are and what you have in mind.
-          </p>
-          <ul className="reach">
-            {contactRows.map((row) => (
-              <li key={row.label}>
-                <span>{row.label}</span>
-                {row.type === 'link' ? (
-                  <a href={row.value} target="_blank" rel="noopener noreferrer">
-                    {row.display || row.value.replace(/^https?:\/\//, '')}
-                  </a>
-                ) : (
-                  <>
-                    <span>{row.value}</span>
-                    {row.type === 'copy' && (
-                      <button
-                        type="button"
-                        className="mini"
-                        onClick={() => copyText(row.value, `${row.label} copied`)}
-                      >
-                        Copy
-                      </button>
-                    )}
-                  </>
-                )}
-              </li>
-            ))}
-          </ul>
-        </div>
-        <form className="panel" ref={formRef} autoComplete="off" onSubmit={handleSubmit}>
-          <label htmlFor="fName">
-            Your name
+    <section className="contact" id="contact" ref={secRef}>
+      <div className="cglow" aria-hidden="true" />
+      <span className="eyebrow">// 05 · CONTACT</span>
+      <h2>
+        Let&apos;s build <br />
+        <span className="grad">something great.</span>
+      </h2>
+
+      <div className="crow">
+        <form onSubmit={handleSubmit} autoComplete="off">
+          <div className="fld">
             <input
               id="fName"
               name="name"
               type="text"
-              placeholder="Anita Menon"
+              placeholder=" "
               value={name}
               onChange={(e) => setName(e.target.value)}
             />
-          </label>
-          <label htmlFor="fMsg">
-            What would you like to build?
+            <label htmlFor="fName">Your name</label>
+            <i />
+          </div>
+
+          <div className="fld">
             <textarea
               id="fMsg"
               name="message"
-              placeholder="A booking tool for my clinic, with an admin dashboard."
+              rows={3}
+              placeholder=" "
               value={message}
               onChange={(e) => setMessage(e.target.value)}
             />
-          </label>
-          <p className="preview" ref={previewRef} aria-live="polite">
+            <label htmlFor="fMsg">What would you like to build?</label>
+            <i />
+          </div>
+
+          <p className="msg-preview" ref={previewRef} aria-live="polite">
             {builtMessage}
           </p>
-          <button className="btn primary mag" ref={submitBtnRef} type="submit" style={{ justifySelf: 'start' }}>
-            Copy message
+
+          <button className="btn" type="submit" style={{ marginTop: '1.2rem' }} data-cur="COPY">
+            Copy message →
           </button>
         </form>
+
+        <div className="cinfo">
+          {contactItems.map((item) => (
+            <div key={item.label}>
+              <span className="cinfo-label">{item.label}</span>
+              {item.type === 'copy' ? (
+                <button
+                  type="button"
+                  className="mail"
+                  onClick={() => copyText(item.val, `${item.label} copied`)}
+                >
+                  {item.val}
+                </button>
+              ) : (
+                <p className="loc">{item.val}</p>
+              )}
+            </div>
+          ))}
+
+          <div>
+            <span className="cinfo-label">Live Project</span>
+            <a
+              className="mail"
+              href="https://payflowsa.netlify.app/"
+              target="_blank"
+              rel="noopener noreferrer"
+            >
+              payflowsa.netlify.app ↗
+            </a>
+          </div>
+
+          {(CONFIG.github || CONFIG.linkedin) && (
+            <div className="soc">
+              {CONFIG.github && (
+                <a
+                  href={CONFIG.github}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  aria-label="GitHub"
+                >
+                  GH
+                </a>
+              )}
+              {CONFIG.linkedin && (
+                <a
+                  href={CONFIG.linkedin}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  aria-label="LinkedIn"
+                >
+                  IN
+                </a>
+              )}
+            </div>
+          )}
+        </div>
       </div>
     </section>
   );

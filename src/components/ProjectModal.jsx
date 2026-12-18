@@ -2,44 +2,28 @@ import { useCallback, useEffect, useRef } from 'react';
 import { gsap } from '../lib/gsapSetup';
 
 export default function ProjectModal({ project, onClose }) {
-  const backdropRef = useRef(null);
-  const sheetRef = useRef(null);
+  const modalRef = useRef(null);
   const closeBtnRef = useRef(null);
   const closingRef = useRef(false);
 
   const handleClose = useCallback(() => {
     if (closingRef.current) return;
-    if (
-      window.matchMedia('(prefers-reduced-motion: reduce)').matches ||
-      !backdropRef.current ||
-      !sheetRef.current
-    ) {
+    if (window.matchMedia('(prefers-reduced-motion: reduce)').matches || !modalRef.current) {
       onClose();
       return;
     }
 
     closingRef.current = true;
-    const tl = gsap.timeline({
+    gsap.to(modalRef.current, {
+      opacity: 0,
+      y: 30,
+      duration: 0.25,
+      ease: 'power2.in',
       onComplete: () => {
         closingRef.current = false;
         onClose();
       },
     });
-    tl.to(sheetRef.current, {
-      y: 28,
-      scale: 0.93,
-      opacity: 0,
-      duration: 0.24,
-      ease: 'power2.in',
-    }).to(
-      backdropRef.current,
-      {
-        opacity: 0,
-        duration: 0.2,
-        ease: 'power1.out',
-      },
-      '<'
-    );
   }, [onClose]);
 
   useEffect(() => {
@@ -50,61 +34,27 @@ export default function ProjectModal({ project, onClose }) {
 
     const reduced = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
     const ctx = gsap.context(() => {
-      if (reduced || !backdropRef.current || !sheetRef.current) return;
-      const items = sheetRef.current.querySelectorAll('.tag, h3, .ticks li, .cta');
-
+      if (reduced || !modalRef.current) return;
       gsap.fromTo(
-        backdropRef.current,
-        { opacity: 0 },
-        { opacity: 1, duration: 0.28, ease: 'power2.out' }
+        modalRef.current,
+        { opacity: 0, y: 36 },
+        { opacity: 1, y: 0, duration: 0.42, ease: 'power3.out' }
       );
-      gsap.fromTo(
-        sheetRef.current,
-        { opacity: 0, y: 42, scale: 0.9, rotateX: 8 },
-        {
-          opacity: 1,
-          y: 0,
-          scale: 1,
-          rotateX: 0,
-          duration: 0.45,
-          ease: 'back.out(1.45)',
-          transformPerspective: 900,
-        }
-      );
-      if (items.length) {
-        gsap.fromTo(
-          items,
-          { opacity: 0, y: 18 },
-          {
-            opacity: 1,
-            y: 0,
-            duration: 0.42,
-            stagger: 0.06,
-            delay: 0.12,
-            ease: 'power3.out',
-          }
-        );
-      }
+      gsap.from(modalRef.current.querySelectorAll('.modal-inner > *'), {
+        y: 22,
+        opacity: 0,
+        duration: 0.5,
+        stagger: 0.06,
+        delay: 0.1,
+        ease: 'power3.out',
+      });
     });
 
     const onKeyDown = (e) => {
       if (e.key === 'Escape') handleClose();
-      if (e.key === 'Tab' && sheetRef.current) {
-        const focusables = Array.from(sheetRef.current.querySelectorAll('button, a[href]'));
-        if (!focusables.length) return;
-        const first = focusables[0];
-        const last = focusables[focusables.length - 1];
-        if (e.shiftKey && document.activeElement === first) {
-          e.preventDefault();
-          last.focus();
-        } else if (!e.shiftKey && document.activeElement === last) {
-          e.preventDefault();
-          first.focus();
-        }
-      }
     };
-
     window.addEventListener('keydown', onKeyDown);
+
     return () => {
       ctx.revert();
       document.body.style.overflow = '';
@@ -115,36 +65,64 @@ export default function ProjectModal({ project, onClose }) {
   if (!project) return null;
 
   return (
-    <div
-      className="modal"
-      ref={backdropRef}
-      onClick={(e) => {
-        if (e.target === e.currentTarget) handleClose();
-      }}
-    >
-      <div className="sheet" ref={sheetRef} role="dialog" aria-modal="true" aria-labelledby="mTitle">
-        <button
-          ref={closeBtnRef}
-          className="icon-btn x"
-          type="button"
-          aria-label="Close details"
-          onClick={handleClose}
-        >
-          <svg viewBox="0 0 24 24" aria-hidden="true">
-            <path d="M6 6l12 12M18 6L6 18" />
-          </svg>
-        </button>
-        <span className="tag">{project.tag}</span>
+    <div className="modal open" ref={modalRef} role="dialog" aria-modal="true" aria-labelledby="mTitle">
+      <button
+        ref={closeBtnRef}
+        className="x"
+        type="button"
+        aria-label="Close project details"
+        onClick={handleClose}
+      >
+        ✕
+      </button>
+
+      <div className="modal-inner">
+        <div style={{ display: 'flex', gap: '.8rem', alignItems: 'center', flexWrap: 'wrap' }}>
+          <span className="status-badge">
+            {project.num} · {project.tag}
+          </span>
+          {project.link ? (
+            <a
+              className="status-badge status-live"
+              href={project.link}
+              target="_blank"
+              rel="noopener noreferrer"
+            >
+              <span className="live-ping-dot" />
+              Live on Web ↗
+            </a>
+          ) : (
+            <span className="private-badge">Internal / Case Study</span>
+          )}
+        </div>
+
         <h3 id="mTitle">{project.title}</h3>
-        <ul className="ticks">
-          {project.pts.map((pt) => (
-            <li key={pt}>{pt}</li>
+        <p>{project.sum}</p>
+
+        <div className="tg">
+          {project.stack.map((tech) => (
+            <span key={tech}>{tech}</span>
           ))}
-        </ul>
+        </div>
+
+        <div className="modal-highlights">
+          <h4>Key Highlights</h4>
+          <ul>
+            {project.pts.map((pt) => (
+              <li key={pt}>{pt}</li>
+            ))}
+          </ul>
+        </div>
+
         {project.link && (
-          <div className="cta">
-            <a className="btn primary" href={project.link} target="_blank" rel="noopener noreferrer">
-              Open live project ↗
+          <div style={{ marginTop: '2rem' }}>
+            <a
+              className="btn btn-live"
+              href={project.link}
+              target="_blank"
+              rel="noopener noreferrer"
+            >
+              Open Live Project ↗
             </a>
           </div>
         )}

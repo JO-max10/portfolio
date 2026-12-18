@@ -1,120 +1,94 @@
-import { useEffect, useMemo, useRef, useState } from 'react';
-import { SKILLS } from '../data/portfolioData';
+import { useEffect, useRef } from 'react';
+import { SKILL_BARS, SKILL_GROUPS } from '../data/portfolioData';
 import { gsap } from '../lib/gsapSetup';
-import { useGsapHead } from '../hooks/usePortfolioHooks';
 
-export default function Skills() {
-  const [activeGroup, setActiveGroup] = useState('All');
+function BadgeWatermark() {
+  return (
+    <span className="badge-wm" aria-hidden="true">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.6">
+        <path d="M8 7l-5 5 5 5M16 7l5 5-5 5M13.5 5l-3 14" strokeLinecap="round" strokeLinejoin="round" />
+      </svg>
+    </span>
+  );
+}
+
+export default function Skills({ reducedMotion }) {
   const secRef = useRef(null);
-  const headRef = useRef(null);
-  const marqueeRef = useRef(null);
-  const tabsRef = useRef(null);
-  const chipsRef = useRef(null);
-
-  useGsapHead(headRef);
-
-  const allSkills = useMemo(
-    () => SKILLS.flatMap((group) => group.items.map((name) => ({ g: group.g, n: name }))),
-    []
-  );
-  const groups = useMemo(() => ['All', ...SKILLS.map((s) => s.g)], []);
-  const visible = useMemo(
-    () => (activeGroup === 'All' ? allSkills : allSkills.filter((s) => s.g === activeGroup)),
-    [activeGroup, allSkills]
-  );
 
   useEffect(() => {
-    if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+    if (reducedMotion || !secRef.current) return;
 
     const ctx = gsap.context(() => {
-      gsap.from([marqueeRef.current, tabsRef.current], {
-        y: 26,
+      gsap.from('.skills .big, .skills .skill-group', {
+        y: 34,
         opacity: 0,
-        duration: 0.72,
-        stagger: 0.1,
+        duration: 0.8,
+        stagger: 0.12,
         ease: 'power3.out',
         clearProps: 'transform',
         scrollTrigger: {
-          trigger: marqueeRef.current,
-          start: 'top 86%',
+          trigger: secRef.current,
+          start: 'top 80%',
+          once: true,
+        },
+      });
+
+      gsap.from('.bars .bar-r b', {
+        scaleX: 0,
+        duration: 1.1,
+        stagger: 0.12,
+        ease: 'power3.out',
+        scrollTrigger: {
+          trigger: '.bars',
+          start: 'top 85%',
           once: true,
         },
       });
     }, secRef);
 
     return () => ctx.revert();
-  }, []);
-
-  useEffect(() => {
-    if (window.matchMedia('(prefers-reduced-motion: reduce)').matches || !chipsRef.current) return;
-
-    const ctx = gsap.context(() => {
-      const chips = chipsRef.current.querySelectorAll('.chip');
-      if (!chips.length) return;
-      gsap.fromTo(
-        chips,
-        {
-          opacity: 0,
-          y: 22,
-          x: (i) => (i % 2 === 0 ? -24 : 24),
-          scale: 0.88,
-        },
-        {
-          opacity: 1,
-          y: 0,
-          x: 0,
-          scale: 1,
-          duration: 0.55,
-          stagger: 0.045,
-          ease: 'back.out(1.5)',
-          clearProps: 'transform',
-          scrollTrigger: {
-            trigger: chipsRef.current,
-            start: 'top 88%',
-            once: true,
-          },
-        }
-      );
-    }, chipsRef);
-
-    return () => ctx.revert();
-  }, [activeGroup]);
+  }, [reducedMotion]);
 
   return (
-    <section className="sec" id="skills" data-sec ref={secRef}>
-      <div className="wrap">
-        <div className="sec-head" ref={headRef}>
-          <p className="kicker">// skills</p>
-          <h2>The toolkit I reach for.</h2>
-        </div>
-        <div className="marquee" ref={marqueeRef} aria-hidden="true">
-          <div className="track">
-            {[...allSkills, ...allSkills].map((skill, idx) => (
-              <span key={`${skill.n}-${idx}`}>{skill.n}</span>
-            ))}
+    <section className="skills" id="skills" ref={secRef}>
+      <div className="rot" aria-hidden="true" />
+      <span className="eyebrow">// 02 · SKILLS &amp; TOOLS</span>
+      <h2 className="big">
+        Skills <span className="grad">&amp; tools</span>
+      </h2>
+
+      <div className="skills-groups">
+        {SKILL_GROUPS.map((group) => (
+          <div className="skill-group" key={group.label}>
+            <span className="skill-group-label">{group.label}</span>
+            <div className="badges">
+              {group.items.map((item, idx) => (
+                <div
+                  className="badge"
+                  key={item}
+                  style={{ '--i': idx }}
+                >
+                  <span className="badge-label">{item}</span>
+                  <BadgeWatermark />
+                </div>
+              ))}
+            </div>
           </div>
-        </div>
-        <div className="tabs" ref={tabsRef} role="group" aria-label="Filter skills by area">
-          {groups.map((g) => (
-            <button
-              key={g}
-              type="button"
-              className="tab"
-              aria-pressed={activeGroup === g}
-              onClick={() => setActiveGroup(g)}
-            >
-              {g}
-            </button>
-          ))}
-        </div>
-        <div className="chips" ref={chipsRef} aria-live="polite">
-          {visible.map((skill) => (
-            <span key={`${activeGroup}-${skill.n}`} className="chip">
-              {activeGroup === 'All' && <small>{skill.g}</small>}
-              {skill.n}
+        ))}
+      </div>
+
+      <div className="bars">
+        {SKILL_BARS.map((bar) => (
+          <div className="bar-r" key={bar.name}>
+            <span>{bar.name}</span>
+            <div>
+              <b style={{ '--w': `${bar.pct}%` }} />
+            </div>
+            <span className="mono" style={{ color: 'var(--b)', textAlign: 'right' }}>
+              {bar.pct}%
             </span>
-          ))}
-        </div>
+          </div>
+        ))}
       </div>
     </section>
   );

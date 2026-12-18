@@ -1,128 +1,220 @@
 import { useEffect, useRef } from 'react';
-import { ABOUT_FACTS } from '../data/portfolioData';
+import { EXPERIENCE_POINTS } from '../data/portfolioData';
 import { gsap } from '../lib/gsapSetup';
-import { useGsapHead } from '../hooks/usePortfolioHooks';
+import portraitImg from '../assets/joshith-portrait.png';
 
-export default function About() {
+export default function About({ monthsAtEsta, reducedMotion }) {
   const secRef = useRef(null);
-  const headRef = useRef(null);
-  const mainRef = useRef(null);
-  const factsRef = useRef(null);
-
-  useGsapHead(headRef);
+  const tlFillRef = useRef(null);
 
   useEffect(() => {
-    if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+    if (reducedMotion || !secRef.current) return;
 
     const ctx = gsap.context(() => {
-      const mainItems = mainRef.current?.querySelectorAll('p, .code');
-      if (mainItems?.length) {
-        gsap.from(mainItems, {
-          y: 34,
-          x: -24,
-          opacity: 0,
-          filter: 'blur(4px)',
-          duration: 0.78,
-          stagger: 0.11,
-          ease: 'power3.out',
-          clearProps: 'filter,transform',
+      gsap.from('.about-copy > p, .about .stats > div', {
+        y: 30,
+        opacity: 0,
+        duration: 0.78,
+        stagger: 0.1,
+        ease: 'power3.out',
+        clearProps: 'transform',
+        scrollTrigger: {
+          trigger: '.about',
+          start: 'top 80%',
+          once: true,
+        },
+      });
+
+      if (tlFillRef.current) {
+        gsap.to(tlFillRef.current, {
+          scaleY: 1,
+          ease: 'none',
           scrollTrigger: {
-            trigger: mainRef.current,
-            start: 'top 84%',
-            once: true,
+            trigger: '.tl',
+            start: 'top 72%',
+            end: 'bottom 70%',
+            scrub: 0.6,
           },
         });
       }
 
-      if (factsRef.current) {
-        gsap.from(factsRef.current, {
-          x: 42,
-          y: 26,
+      const items = secRef.current.querySelectorAll('.tl .it');
+      items.forEach((item) => {
+        gsap.from(item, {
+          y: 28,
           opacity: 0,
-          duration: 0.8,
+          duration: 0.7,
           ease: 'power3.out',
           clearProps: 'transform',
           scrollTrigger: {
-            trigger: factsRef.current,
-            start: 'top 85%',
+            trigger: item,
+            start: 'top 82%',
             once: true,
+            onEnter: () => item.classList.add('on'),
           },
         });
+      });
 
-        const factRows = factsRef.current.querySelectorAll('div');
-        gsap.from(factRows, {
-          y: 20,
-          x: (i) => (i % 2 === 0 ? -18 : 18),
-          opacity: 0,
-          duration: 0.6,
-          stagger: 0.09,
-          delay: 0.12,
-          ease: 'power2.out',
-          clearProps: 'transform',
-          scrollTrigger: {
-            trigger: factsRef.current,
-            start: 'top 85%',
-            once: true,
-          },
-        });
-      }
+      gsap.from('.creds-wrap .cred-card', {
+        y: 30,
+        opacity: 0,
+        duration: 0.72,
+        stagger: 0.12,
+        ease: 'power3.out',
+        clearProps: 'transform',
+        scrollTrigger: {
+          trigger: '.creds-wrap',
+          start: 'top 85%',
+          once: true,
+        },
+      });
     }, secRef);
 
     return () => ctx.revert();
-  }, []);
+  }, [reducedMotion]);
+
+  const tenureText =
+    'June 2026 — Present' +
+    (monthsAtEsta > 0 ? ` · ${monthsAtEsta} ${monthsAtEsta === 1 ? 'month' : 'months'}` : '');
 
   return (
-    <section className="sec" id="about" data-sec ref={secRef}>
-      <div className="wrap">
-        <div className="sec-head" ref={headRef}>
-          <p className="kicker">// about</p>
-          <h2>Interfaces, APIs and data, end to end.</h2>
+    <section id="about" ref={secRef}>
+      <div className="about">
+        <div className="stick">
+          <svg viewBox="0 0 200 200" aria-hidden="true">
+            <circle
+              cx="100"
+              cy="100"
+              r="96"
+              fill="none"
+              stroke="rgba(0,229,255,.38)"
+              strokeWidth="1"
+              strokeDasharray="6 10"
+            />
+            <circle
+              cx="100"
+              cy="100"
+              r="84"
+              fill="none"
+              stroke="rgba(124,92,255,.4)"
+              strokeWidth="1"
+              strokeDasharray="18 12 4 12"
+            />
+          </svg>
+          <div className="avatar">
+            <img className="avatar-logo" src={portraitImg} alt="Joshith K (Jo-Max)" />
+          </div>
+          <span
+            className="deco"
+            style={{
+              width: 14,
+              height: 14,
+              background: 'var(--b)',
+              top: '8%',
+              right: '14%',
+              boxShadow: '0 0 20px var(--b)',
+            }}
+          />
+          <span
+            className="deco"
+            style={{
+              width: 10,
+              height: 10,
+              background: 'var(--c)',
+              bottom: '12%',
+              left: '10%',
+              animationDelay: '-2s',
+              boxShadow: '0 0 18px var(--c)',
+            }}
+          />
         </div>
-        <div className="about">
-          <div className="about-main" ref={mainRef}>
-            <p>
-              I&apos;m a software developer who builds web applications from the interface down to
-              the database. My daily tools are React.js, JavaScript, Node.js, Express.js and
-              MongoDB.
-            </p>
-            <p>
-              I&apos;ve worked on real projects that cover REST API integration, CRUD operations and
-              database management. I like learning new technologies and turning them into practical
-              software people can use.
-            </p>
-            <p>
-              I&apos;m based in Kannur, Kerala, and finished my BCA at College of Commerce, Kannur
-              in 2025.
-            </p>
-            <div className="panel code">
-              <div className="code-head">
-                <i className="dot" />
-                <i className="dot" />
-                <i className="dot" />
-                <span>jo-max.js</span>
-              </div>
-              <pre>
-                <code>
-                  <span className="k">const</span> joMax = {'{\n'}
-                  {'  '}<span className="k">name</span>: <span className="s">&quot;Joshith K&quot;</span>,{'\n'}
-                  {'  '}<span className="k">alias</span>: <span className="s">&quot;Jo-Max&quot;</span>,{'\n'}
-                  {'  '}<span className="k">role</span>: <span className="s">&quot;Full-Stack Developer&quot;</span>,{'\n'}
-                  {'  '}<span className="k">stack</span>: [<span className="s">&quot;React&quot;</span>, <span className="s">&quot;Node&quot;</span>, <span className="s">&quot;Express&quot;</span>, <span className="s">&quot;MongoDB&quot;</span>],{'\n'}
-                  {'  '}<span className="k">base</span>: <span className="s">&quot;Kannur, Kerala&quot;</span>,{'\n'}
-                  {'  '}<span className="k">now</span>: <span className="s">&quot;Esta Enterprises Pvt Ltd&quot;</span>,{'\n'}
-                  {'};'}
-                </code>
-              </pre>
+
+        <div className="about-copy">
+          <span className="eyebrow">// 01 · ABOUT &amp; JOURNEY</span>
+          <p className="lead">
+            I&apos;m <span className="grad">Joshith K</span> (Jo-Max), a software developer from
+            Kannur building full-stack web apps from screen to database.
+          </p>
+          <p style={{ color: 'var(--mut)', marginTop: '1.5rem', lineHeight: 1.7, maxWidth: '58ch' }}>
+            My daily toolkit centers on React.js, JavaScript, Node.js, Express.js, and MongoDB.
+            I&apos;ve shipped real-world applications covering REST API integration, full CRUD
+            workflows, and database management—turning ideas into clean, practical software.
+          </p>
+
+          <div className="stats">
+            <div>
+              <b>5+</b>
+              <span>Projects shipped</span>
+            </div>
+            <div>
+              <b>{monthsAtEsta > 0 ? monthsAtEsta : 1}+</b>
+              <span>Months at Esta</span>
+            </div>
+            <div>
+              <b>3</b>
+              <span>Languages spoken</span>
+            </div>
+            <div>
+              <b>100%</b>
+              <span>MERN &amp; UI focus</span>
             </div>
           </div>
-          <dl className="panel facts" ref={factsRef}>
-            {ABOUT_FACTS.map((fact) => (
-              <div key={fact.label}>
-                <dt>{fact.label}</dt>
-                <dd>{fact.value}</dd>
-              </div>
-            ))}
-          </dl>
+        </div>
+      </div>
+
+      {/* Experience & Education Timeline */}
+      <div style={{ marginTop: '12vh' }}>
+        <span className="eyebrow" style={{ textAlign: 'center' }}>
+          // EXPERIENCE &amp; EDUCATION
+        </span>
+        <div className="tl">
+          <div className="tl-line">
+            <div className="tl-fill" ref={tlFillRef} />
+          </div>
+
+          <div className="it">
+            <span className="yr">{tenureText}</span>
+            <h4>Software Developer · Esta Enterprises Pvt Ltd</h4>
+            <p style={{ marginBottom: '.8rem' }}>
+              Building and maintaining modern web applications, responsive UIs, REST APIs, and
+              backend database operations for business software solutions.
+            </p>
+            <ul className="tl-bullets">
+              {EXPERIENCE_POINTS.map((pt) => (
+                <li key={pt}>{pt}</li>
+              ))}
+            </ul>
+          </div>
+
+          <div className="it">
+            <span className="yr">2025</span>
+            <h4>Bachelor of Computer Applications (BCA)</h4>
+            <p>
+              Graduated from College of Commerce, Kannur, Kerala—building a strong foundation in
+              software engineering, databases, and web application development.
+            </p>
+          </div>
+        </div>
+
+        <div className="creds-wrap">
+          <div className="cred-card">
+            <span className="cred-type">Degree</span>
+            <h4>Bachelor of Computer Applications</h4>
+            <span className="cred-issuer">College of Commerce, Kannur · 2025</span>
+            <p>Core computer science, database systems, and full-stack software fundamentals.</p>
+          </div>
+          <div className="cred-card">
+            <span className="cred-type">Certification</span>
+            <h4>Python Full Stack Development</h4>
+            <span className="cred-issuer">Verified Full-Stack Track</span>
+            <p>End-to-end web development covering frontend interfaces, backend APIs, and DBs.</p>
+          </div>
+          <div className="cred-card">
+            <span className="cred-type">Languages</span>
+            <h4>English · Malayalam · Hindi</h4>
+            <span className="cred-issuer">Kannur, Kerala, India</span>
+            <p>Clear communication across engineering teams, clients, and stakeholders.</p>
+          </div>
         </div>
       </div>
     </section>

@@ -1,29 +1,122 @@
-import { useEffect, useMemo, useRef, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import { PROJECTS } from '../data/portfolioData';
 import { gsap } from '../lib/gsapSetup';
-import { useGsapHead } from '../hooks/usePortfolioHooks';
 
-function TiltCard({ children, className, style }) {
-  const cardRef = useRef(null);
+export default function Projects({ onSelectProject, reducedMotion }) {
+  const secRef = useRef(null);
+  const trackWrapRef = useRef(null);
+  const trackRef = useRef(null);
+  const [curIdx, setCurIdx] = useState(0);
+  const dragRef = useRef({ active: false, startX: 0, startTx: 0, tx: 0, moved: false });
 
-  function handleMove(e) {
-    if (
-      !window.matchMedia('(hover: hover) and (pointer: fine)').matches ||
-      window.matchMedia('(prefers-reduced-motion: reduce)').matches
-    ) {
-      return;
+  const total = PROJECTS.length;
+
+  const getStepSize = useCallback(() => {
+    const track = trackRef.current;
+    if (!track) return 400;
+    const firstCard = track.querySelector('.card');
+    if (!firstCard) return 400;
+    const style = window.getComputedStyle(track);
+    const gap = parseFloat(style.gap || '40') || 40;
+    return firstCard.offsetWidth + gap;
+  }, []);
+
+  const getMaxScroll = useCallback(() => {
+    const track = trackRef.current;
+    if (!track) return 0;
+    return Math.max(0, track.scrollWidth - window.innerWidth + window.innerWidth * 0.06);
+  }, []);
+
+  const slideTo = useCallback(
+    (idx) => {
+      const clamped = Math.max(0, Math.min(total - 1, idx));
+      setCurIdx(clamped);
+      if (window.innerWidth <= 900 || !trackWrapRef.current) return;
+      const step = getStepSize();
+      const max = getMaxScroll();
+      const targetX = -Math.min(max, clamped * step);
+      dragRef.current.tx = targetX;
+      gsap.to(trackWrapRef.current, {
+        x: targetX,
+        duration: 0.7,
+        ease: 'power3.out',
+      });
+    },
+    [total, getStepSize, getMaxScroll]
+  );
+
+  useEffect(() => {
+    const onResize = () => {
+      if (window.innerWidth <= 900 && trackWrapRef.current) {
+        gsap.set(trackWrapRef.current, { x: 0 });
+        dragRef.current.tx = 0;
+      }
+    };
+    window.addEventListener('resize', onResize, { passive: true });
+    return () => window.removeEventListener('resize', onResize);
+  }, []);
+
+  useEffect(() => {
+    if (reducedMotion || !secRef.current) return;
+    const ctx = gsap.context(() => {
+      gsap.from('.proj .ph > *', {
+        y: 30,
+        opacity: 0,
+        duration: 0.75,
+        stagger: 0.1,
+        ease: 'power3.out',
+        clearProps: 'transform',
+        scrollTrigger: {
+          trigger: secRef.current,
+          start: 'top 80%',
+          once: true,
+        },
+      });
+    }, secRef);
+    return () => ctx.revert();
+  }, [reducedMotion]);
+
+  /* Pointer drag on desktop track */
+  function handlePointerDown(e) {
+    if (window.innerWidth <= 900 || e.target.closest('a, button')) return;
+    dragRef.current.active = true;
+    dragRef.current.startX = e.clientX;
+    dragRef.current.startTx = dragRef.current.tx;
+    dragRef.current.moved = false;
+  }
+
+  function handlePointerMove(e) {
+    if (!dragRef.current.active || !trackWrapRef.current) return;
+    const dx = e.clientX - dragRef.current.startX;
+    if (Math.abs(dx) > 6) {
+      dragRef.current.moved = true;
+      document.body.classList.add('is-dragging-card');
     }
-    const el = cardRef.current;
-    if (!el) return;
+    const max = getMaxScroll();
+    const nextTx = Math.max(-max, Math.min(0, dragRef.current.startTx + dx));
+    dragRef.current.tx = nextTx;
+    gsap.set(trackWrapRef.current, { x: nextTx });
+    const step = getStepSize();
+    setCurIdx(Math.max(0, Math.min(total - 1, Math.round(-nextTx / step))));
+  }
+
+  function handlePointerUp() {
+    if (!dragRef.current.active) return;
+    dragRef.current.active = false;
+    setTimeout(() => document.body.classList.remove('is-dragging-card'), 40);
+  }
+
+  function handleCardMove(e) {
+    if (window.innerWidth <= 900 || reducedMotion) return;
+    const el = e.currentTarget;
     const r = el.getBoundingClientRect();
     const x = (e.clientX - r.left) / r.width;
     const y = (e.clientY - r.top) / r.height;
-    el.style.setProperty('--gx', (x * 100).toFixed(1) + '%');
-    el.style.setProperty('--gy', (y * 100).toFixed(1) + '%');
+    el.style.setProperty('--gx', `${(x * 100).toFixed(1)}%`);
+    el.style.setProperty('--gy', `${(y * 100).toFixed(1)}%`);
     gsap.to(el, {
-      rotationX: (0.5 - y) * 10,
-      rotationY: (x - 0.5) * 12,
-      y: -6,
+      rotationX: (0.5 - y) * 7,
+      rotationY: (x - 0.5) * 9,
       transformPerspective: 900,
       duration: 0.3,
       ease: 'power2.out',
@@ -31,182 +124,169 @@ function TiltCard({ children, className, style }) {
     });
   }
 
-  function handleLeave() {
-    const el = cardRef.current;
-    if (!el) return;
-    gsap.to(el, {
+  function handleCardLeave(e) {
+    gsap.to(e.currentTarget, {
       rotationX: 0,
       rotationY: 0,
-      y: 0,
       duration: 0.45,
       ease: 'power3.out',
       overwrite: 'auto',
     });
   }
 
-  return (
-    <article
-      ref={cardRef}
-      className={className}
-      style={style}
-      onPointerMove={handleMove}
-      onPointerLeave={handleLeave}
-    >
-      {children}
-    </article>
-  );
-}
-
-export default function Projects({ onSelectProject }) {
-  const [activeTag, setActiveTag] = useState('All');
-  const secRef = useRef(null);
-  const headRef = useRef(null);
-  const tabsRef = useRef(null);
-  const gridRef = useRef(null);
-
-  useGsapHead(headRef);
-
-  const tags = useMemo(() => {
-    const uniq = ['All'];
-    PROJECTS.forEach((p) => {
-      if (!uniq.includes(p.tag)) uniq.push(p.tag);
-    });
-    return uniq;
-  }, []);
-
-  const filtered = useMemo(
-    () => PROJECTS.filter((p) => activeTag === 'All' || p.tag === activeTag),
-    [activeTag]
-  );
-
-  useEffect(() => {
-    if (window.matchMedia('(prefers-reduced-motion: reduce)').matches || !tabsRef.current) return;
-    const ctx = gsap.context(() => {
-      gsap.from(tabsRef.current, {
-        y: 24,
-        opacity: 0,
-        duration: 0.65,
-        ease: 'power3.out',
-        clearProps: 'transform',
-        scrollTrigger: {
-          trigger: tabsRef.current,
-          start: 'top 86%',
-          once: true,
-        },
-      });
-    }, secRef);
-    return () => ctx.revert();
-  }, []);
-
-  useEffect(() => {
-    if (window.matchMedia('(prefers-reduced-motion: reduce)').matches || !gridRef.current) return;
-
-    const ctx = gsap.context(() => {
-      const cells = gridRef.current.querySelectorAll('.cell');
-      if (!cells.length) return;
-
-      gsap.fromTo(
-        cells,
-        {
-          opacity: 0,
-          y: 44,
-          x: (i) => (i % 3 === 0 ? -34 : i % 3 === 2 ? 34 : 0),
-          scale: 0.91,
-          rotateX: 10,
-        },
-        {
-          opacity: 1,
-          y: 0,
-          x: 0,
-          scale: 1,
-          rotateX: 0,
-          duration: 0.72,
-          stagger: 0.09,
-          ease: 'power3.out',
-          transformPerspective: 900,
-          clearProps: 'transform',
-          scrollTrigger: {
-            trigger: gridRef.current,
-            start: 'top 86%',
-            once: true,
-          },
-        }
-      );
-
-      const texts = gridRef.current.querySelectorAll('.card .tag, .card h3, .card p, .card .more');
-      gsap.fromTo(
-        texts,
-        { opacity: 0, y: 16 },
-        {
-          opacity: 1,
-          y: 0,
-          duration: 0.52,
-          stagger: 0.025,
-          delay: 0.1,
-          ease: 'power2.out',
-          clearProps: 'transform',
-          scrollTrigger: {
-            trigger: gridRef.current,
-            start: 'top 86%',
-            once: true,
-          },
-        }
-      );
-    }, gridRef);
-
-    return () => ctx.revert();
-  }, [activeTag]);
+  const progressScale = (curIdx + 1) / total;
 
   return (
-    <section className="sec" id="projects" data-sec ref={secRef}>
-      <div className="wrap">
-        <div className="sec-head" ref={headRef}>
-          <p className="kicker">// projects</p>
-          <h2>Things I&apos;ve built.</h2>
+    <section className="proj" id="work" ref={secRef}>
+      <div className="ph">
+        <div>
+          <span className="eyebrow">// 03 · SELECTED WORK</span>
+          <h2 className="big">
+            Things I&apos;ve <span className="grad">built</span>
+          </h2>
         </div>
-        <div className="tabs" ref={tabsRef} role="group" aria-label="Filter projects by area">
-          {tags.map((tag) => (
+
+        <div className="ph-side">
+          <div className="track-counter">
+            <span className="cur-idx">{String(curIdx + 1).padStart(2, '0')}</span>
+            <span className="sep">/</span>
+            <span className="total-idx">{String(total).padStart(2, '0')}</span>
+          </div>
+          <div className="track-nav">
             <button
-              key={tag}
               type="button"
-              className="tab"
-              aria-pressed={activeTag === tag}
-              onClick={() => setActiveTag(tag)}
+              className="nav-btn"
+              aria-label="Previous project"
+              disabled={curIdx === 0}
+              onClick={() => slideTo(curIdx - 1)}
             >
-              {tag}
+              ←
             </button>
-          ))}
-        </div>
-        <div className="grid" ref={gridRef}>
-          {filtered.map((project) => (
-            <div key={`${activeTag}-${project.title}`} className="cell">
-              <TiltCard className="card panel">
-                <span className="tag">{project.tag}</span>
-                <h3>
-                  <button
-                    className="card-btn"
-                    type="button"
-                    onClick={(e) => onSelectProject(project, e.currentTarget)}
-                  >
-                    {project.title}
-                  </button>
-                </h3>
-                <p>{project.sum}</p>
-                <span className="more" aria-hidden="true">
-                  View details →
-                </span>
-              </TiltCard>
-            </div>
-          ))}
-          <div key={`${activeTag}-cta`} className="cell">
-            <a className="card panel cta-card" href="#contact">
-              <span className="tag">Next</span>
-              <h3>Have a project in mind?</h3>
-              <p>Tell me what you want to build.</p>
-              <span className="more">Get in touch →</span>
-            </a>
+            <button
+              type="button"
+              className="nav-btn"
+              aria-label="Next project"
+              disabled={curIdx === total - 1}
+              onClick={() => slideTo(curIdx + 1)}
+            >
+              →
+            </button>
+          </div>
+          <div className="pbar">
+            <b style={{ transform: `scaleX(${progressScale})`, transition: 'transform .45s ease' }} />
           </div>
         </div>
+      </div>
+
+      <div
+        className="track-container"
+        onPointerMove={handlePointerMove}
+        onPointerUp={handlePointerUp}
+        onPointerLeave={handlePointerUp}
+      >
+        <button
+          type="button"
+          className="track-arrow track-arrow-prev"
+          aria-label="Previous project"
+          disabled={curIdx === 0}
+          onClick={() => slideTo(curIdx - 1)}
+        >
+          ←
+        </button>
+        <button
+          type="button"
+          className="track-arrow track-arrow-next"
+          aria-label="Next project"
+          disabled={curIdx === total - 1}
+          onClick={() => slideTo(curIdx + 1)}
+        >
+          →
+        </button>
+
+        <div className="track-wrap" ref={trackWrapRef}>
+          <div className="track" ref={trackRef} onPointerDown={handlePointerDown}>
+            {PROJECTS.map((project, idx) => (
+              <article
+                key={project.title}
+                className="card"
+                data-cur="OPEN"
+                tabIndex={0}
+                onPointerMove={handleCardMove}
+                onPointerLeave={handleCardLeave}
+                onClick={() => {
+                  if (!dragRef.current.moved) onSelectProject(project);
+                }}
+                onKeyDown={(e) => {
+                  if (e.key === 'Enter' || e.key === ' ') {
+                    e.preventDefault();
+                    onSelectProject(project);
+                  }
+                }}
+              >
+                <div className="vis">
+                  <div className="mask">
+                    <div
+                      className="art"
+                      style={{ '--h1': project.h1, '--h2': project.h2 }}
+                    >
+                      <span className="bg">{project.num}</span>
+                      <div className="art-center">
+                        <span className="art-sub">{project.tag}</span>
+                        <span className="art-title">{project.title}</span>
+                      </div>
+                      <div className="art-overlay" />
+                      <span className="art-badge">
+                        {project.stack.slice(0, 2).join(' · ')}
+                      </span>
+                    </div>
+                  </div>
+                  <div className="shine" />
+                  <span className="tag" style={{ top: '16px', right: '16px' }}>
+                    {project.stack[0]}
+                  </span>
+                </div>
+
+                <div className="meta">
+                  <div className="meta-row">
+                    <span className="num">{project.num}</span>
+                    <span className="cat">{project.tag}</span>
+                    {project.link ? (
+                      <a
+                        className="card-live-pill"
+                        href={project.link}
+                        target="_blank"
+                        rel="noopener noreferrer"
+                        onClick={(e) => e.stopPropagation()}
+                      >
+                        <span className="live-ping-dot" />
+                        LIVE ↗
+                      </a>
+                    ) : (
+                      <span className="meta-status">Case Study</span>
+                    )}
+                  </div>
+                  <h3 className="card-h3">{project.title}</h3>
+                  <p className="card-p">{project.sum}</p>
+                </div>
+              </article>
+            ))}
+          </div>
+        </div>
+      </div>
+
+      <div className="track-hint-bar">
+        <div className="track-hint">
+          <span>
+            <b>Drag</b> or use arrows to browse · <b>Click any card</b> for full details
+          </span>
+        </div>
+        <button
+          type="button"
+          className="slide-cta-pill"
+          onClick={() => onSelectProject(PROJECTS[curIdx])}
+        >
+          Inspect {PROJECTS[curIdx].title} ↗
+        </button>
       </div>
     </section>
   );
