@@ -1,101 +1,194 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { gsap, ScrollTrigger } from './lib/gsapSetup';
-import { useFinePointer, useReducedMotion } from './hooks/usePortfolioHooks';
 import Preloader from './components/Preloader';
-import CustomCursor from './components/CustomCursor';
-import Navbar from './components/Navbar';
-import Hero from './components/Hero';
-import About from './components/About';
-import Skills from './components/Skills';
-import Projects from './components/Projects';
-import Services from './components/Services';
-import Contact from './components/Contact';
 import ProjectModal from './components/ProjectModal';
+import World3D, { WORLD_ZONES } from './components/World3D';
+import WorldHUD from './components/WorldHUD';
+import ZoneOverlay from './components/ZoneOverlay';
 
 export default function App() {
-  const reducedMotion = useReducedMotion();
-  const finePointer = useFinePointer();
-
-  const [ready, setReady] = useState(false);
-  const [activeSection, setActiveSection] = useState('hero');
+  const worldRef = useRef(null);
+  const [nearZone, setNearZone] = useState(null);
+  const [activeZone, setActiveZone] = useState(null);
+  const [teaShopOpen, setTeaShopOpen] = useState(false);
+  const [teaCount, setTeaCount] = useState(0);
   const [selectedProject, setSelectedProject] = useState(null);
+  const [speed, setSpeed] = useState(0);
+  const [carPos, setCarPos] = useState({ x: 0, z: 4, heading: 0 });
+  const [audioEnabled, setAudioEnabled] = useState(true);
+  const [playMode, setPlayMode] = useState('car');
+  const [touchControls, setTouchControls] = useState({});
+  const [achievements, setAchievements] = useState([]);
   const [toastMsg, setToastMsg] = useState('');
-  const [toastVisible, setToastVisible] = useState(false);
 
-  const toastTimerRef = useRef(0);
-  const toastRef = useRef(null);
-
-  const now = useMemo(() => new Date(), []);
-  const monthsAtEsta = useMemo(
-    () => Math.max(0, (now.getFullYear() - 2026) * 12 + now.getMonth() - 5),
-    [now]
-  );
+  const monthsAtEsta = useMemo(() => {
+    const start = new Date(2025, 9, 1);
+    const now = new Date();
+    const m =
+      (now.getFullYear() - start.getFullYear()) * 12 +
+      (now.getMonth() - start.getMonth()) +
+      1;
+    return Math.max(1, m);
+  }, []);
 
   const showToast = useCallback((msg) => {
     setToastMsg(msg);
-    setToastVisible(true);
-    clearTimeout(toastTimerRef.current);
-    toastTimerRef.current = setTimeout(() => setToastVisible(false), 2200);
   }, []);
 
   useEffect(() => {
-    if (!ready) return;
-    ScrollTrigger.refresh();
-  }, [ready]);
+    if (!toastMsg) return;
+    const t = setTimeout(() => setToastMsg(''), 2800);
+    return () => clearTimeout(t);
+  }, [toastMsg]);
+
+  const handleUnlockAchievement = useCallback((id, title) => {
+    setAchievements((prev) => {
+      if (prev.some((a) => a.id === id)) return prev;
+      return [...prev, { id, title }];
+    });
+    setTimeout(() => {
+      setAchievements((curr) => curr.filter((a) => a.id !== id));
+    }, 4000);
+  }, []);
+
+  const handleSelectZone = useCallback((zoneId) => {
+    worldRef.current?.teleportToZone(zoneId);
+    if (zoneId === 'tea') {
+      setActiveZone(null);
+      setTeaShopOpen(true);
+      return;
+    }
+    setTeaShopOpen(false);
+    const isMainZone = WORLD_ZONES.some((z) => z.id === zoneId && z.id !== 'spawn');
+    if (isMainZone) {
+      setActiveZone(zoneId);
+    } else {
+      setActiveZone(null);
+    }
+  }, []);
+
+  const handleOpenZone = useCallback((zoneId) => {
+    if (!zoneId || zoneId === 'spawn') {
+      setActiveZone(null);
+      return;
+    }
+    if (zoneId === 'tea') {
+      setActiveZone(null);
+      setTeaShopOpen(true);
+      return;
+    }
+    setActiveZone(zoneId);
+  }, []);
+
+  const handleOpenNear = useCallback(() => {
+    if (!nearZone) return;
+    if (nearZone.type === 'tea') {
+      setTeaShopOpen(true);
+    } else if (nearZone.type === 'project') {
+      setSelectedProject(nearZone.project);
+    } else if (nearZone.type === 'zone') {
+      setActiveZone(nearZone.id);
+    }
+  }, [nearZone]);
+
+  const handleBuyTea = useCallback(
+    (tea) => {
+      setTeaShopOpen(false);
+      setPlayMode('walk');
+      setTeaCount((c) => c + 1);
+      worldRef.current?.drinkTea(tea.name);
+      showToast(`Stepped out for free ${tea.name} — Cheers!`);
+    },
+    [showToast]
+  );
+
+  const handleTogglePlayMode = useCallback(() => {
+    setPlayMode((prev) => {
+      const next = prev === 'car' ? 'walk' : 'car';
+      showToast(next === 'walk' ? 'Walking on foot (Human Explorer)' : 'Riding in Adventure SUV');
+      return next;
+    });
+  }, [showToast]);
+
+  const handleTouchChange = useCallback((key, val) => {
+    setTouchControls((prev) => ({ ...prev, [key]: val }));
+  }, []);
+
+  const handleReset = useCallback(() => {
+    setActiveZone(null);
+    setTeaShopOpen(false);
+    setSelectedProject(null);
+    worldRef.current?.resetCar();
+    showToast('Returned to Town Square');
+  }, [showToast]);
 
   useEffect(() => {
-    const sections = Array.from(document.querySelectorAll('section[id]'));
-    if (!sections.length || !('IntersectionObserver' in window)) return;
+    const onKey = (e) => {
+      if (e.key === 'Escape') {
+        if (selectedProject) setSelectedProject(null);
+        else if (teaShopOpen) setTeaShopOpen(false);
+        else if (activeZone) setActiveZone(null);
+      }
+    };
+    window.addEventListener('keydown', onKey);
+    return () => window.removeEventListener('keydown', onKey);
+  }, [activeZone, teaShopOpen, selectedProject]);
 
-    const spy = new IntersectionObserver(
-      (entries) => {
-        entries.forEach((entry) => {
-          if (entry.isIntersecting) {
-            setActiveSection(entry.target.id);
-          }
-        });
-      },
-      { rootMargin: '-40% 0px -45% 0px' }
-    );
+  return (
+    <main className="world-shell">
+      <Preloader />
 
-    sections.forEach((s) => spy.observe(s));
-    return () => spy.disconnect();
-}, []);
+      <World3D
+        ref={worldRef}
+        audioEnabled={audioEnabled}
+        playMode={playMode}
+        touchControls={touchControls}
+        onNearZone={setNearZone}
+        onOpenZone={handleOpenZone}
+        onOpenProject={setSelectedProject}
+        onOpenTeaShop={() => setTeaShopOpen(true)}
+        onSpeedChange={setSpeed}
+        onCarMove={setCarPos}
+        onTogglePlayMode={handleTogglePlayMode}
+        onUnlockAchievement={handleUnlockAchievement}
+      />
 
-useEffect(() => {
-  if (!toastVisible || reducedMotion || !toastRef.current) return;
-  gsap.fromTo(
-    toastRef.current,
-    { xPercent: -50, y: 18, scale: 0.92, opacity: 0 },
-    { xPercent: -50, y: 0, scale: 1, opacity: 1, duration: 0.3, ease: 'back.out(1.7)', overwrite: 'auto' }
-  );
-}, [toastVisible, toastMsg, reducedMotion]);
+      <WorldHUD
+        nearZone={nearZone}
+        activeZone={activeZone}
+        teaShopOpen={teaShopOpen}
+        teaCount={teaCount}
+        speed={speed}
+        carPos={carPos}
+        audioEnabled={audioEnabled}
+        playMode={playMode}
+        achievements={achievements}
+        onToggleAudio={() => setAudioEnabled((v) => !v)}
+        onTogglePlayMode={handleTogglePlayMode}
+        onSelectZone={handleSelectZone}
+        onOpenNear={handleOpenNear}
+        onCloseTeaShop={() => setTeaShopOpen(false)}
+        onBuyTea={handleBuyTea}
+        onReset={handleReset}
+        onHonk={() => worldRef.current?.honk()}
+        onTouchChange={handleTouchChange}
+      />
 
-return (
-    <>
-    <Preloader onDone={() => setReady(true)} />
-    <CustomCursor reducedMotion={reducedMotion} finePointer={finePointer} />
-    <Navbar activeSection={activeSection} />
+      <ZoneOverlay
+        zoneId={activeZone}
+        monthsAtEsta={monthsAtEsta}
+        onClose={() => setActiveZone(null)}
+        onSelectProject={setSelectedProject}
+        onToast={showToast}
+      />
 
-    <main>
-      <Hero ready={ready} reducedMotion={reducedMotion} />
-      <About monthsAtEsta={monthsAtEsta} reducedMotion={reducedMotion} />
-      <Skills reducedMotion={reducedMotion} />
-      <Projects onSelectProject={setSelectedProject} reducedMotion={reducedMotion} />
-      <Services reducedMotion={reducedMotion} />
-      <Contact onToast={showToast} reducedMotion={reducedMotion} />
-    </main>
+      <ProjectModal
+        project={selectedProject}
+        onClose={() => setSelectedProject(null)}
+      />
 
-      <footer className="foot">
-        <b>JO-MAX</b>
-        <small>© {now.getFullYear()} Joshith K · Jo-Max. Full-Stack Developer · Kannur, Kerala.</small>
-      </footer>
-
-      <ProjectModal project={selectedProject} onClose={() => setSelectedProject(null)} />
-
-      <div className={`toast${toastVisible ? ' show' : ''}`} ref={toastRef} role="status">
+      <div className={`toast ${toastMsg ? 'show' : ''}`} role="status" aria-live="polite">
         {toastMsg}
       </div>
-    </>
-    );
+    </main>
+  );
 }
